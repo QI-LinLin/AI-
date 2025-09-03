@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  running-hub-workflow-api:
+    build: .
+    ports:
+      - "5001:5001"
+    environment:
+      - RUNNING_HUB_API_KEY=${RUNNING_HUB_API_KEY}
+      - PORT=5001
+      - DEBUG=False
+    volumes:
+      - ./uploads:/app/uploads
+      - ./outputs:/app/outputs
+      - ./Nano_Banana，人物一致性变换动作.json:/app/Nano_Banana，人物一致性变换动作.json
+      - ./Nano-banana双图人物一致性.json:/app/Nano-banana双图人物一致性.json
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    command: ["gunicorn", "--bind", "0.0.0.0:5001", "--workers", "2", "--timeout", "600", "workflow_web_app:app"]
+
+  nginx-workflow:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx-workflow.conf:/etc/nginx/nginx.conf:ro
+      - ./uploads:/var/www/uploads:ro
+      - ./outputs:/var/www/outputs:ro
+    depends_on:
+      - running-hub-workflow-api
+    restart: unless-stopped 
